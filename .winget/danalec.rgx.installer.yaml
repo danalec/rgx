@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: danalec.rgx
+PackageVersion: 0.1.12
+MinimumOSVersion: 10.0.17763.0
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: rgx-v0.1.12-x86_64-windows/rgx.exe
+    PortableCommandAlias: rgx
+InstallModes:
+  - silent
+  - interactive
+UpgradeBehavior: uninstallPrevious
+ReleaseDate: 2026-12-03
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/danalec/rgx/releases/download/rgx-v0.1.12/rgx-v0.1.12-x86_64-windows.zip
+    InstallerSha256: A7B21B1FA72CF56ED36B6F2B0BDEBF5F17BF6ECBB13996F568269B6501A13C7C
+ManifestType: installer
+ManifestVersion: 1.9.0
