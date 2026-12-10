@@ -1,0 +1,22 @@
+[package]
+name = "rgx-cputier"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Windows Installer custom action selecting the rgx x86_64 CPU tier"
+
+# Standalone workspace root so this installer helper stays outside the root
+# workspace crates published to crates.io.
+[workspace]
+
+[lib]
+name = "cputier"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
