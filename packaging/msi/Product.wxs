@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The rgx MSI: a per-machine Windows Installer package that installs rgx.exe,
+  the documentation/licensing texts, and appends INSTALLFOLDER to the machine PATH.
+
+  On x64 when built with Tiers=1, it carries the portable build alongside the
+  avx2 and znver4 builds: an embedded static-CRT custom action (cputier.dll)
+  selects the matching tier before CostFinalize and copies its rgx.exe over
+  the portable one after InstallFiles. On arm64 (Tiers=0) only one build ships.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <?foreach STAGE in $(var.Stage)?>
+
+  <?define UpgradeCode = "$(var.UpgradeCode)"?>
+
+  <Package Name="rgx"
+           Manufacturer="dan alec"
+           Version="$(var.MsiVersion)"
+           UpgradeCode="$(var.UpgradeCode)"
+           ProductCode="$(var.ProductCode)"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500"
+           Codepage="UTF-8">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer rgx is already installed. Uninstall it first."
+                  Schedule="afterInstallInitialize" />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Silent installs select no feature unless ADDLOCAL=ALL is supplied. -->
+    <CustomAction Id="RgxAskForEveryFeature" Property="ADDLOCAL" Value="ALL" />
+
+    <?if $(var.Tiers) = 1 ?>
+    <Property Id="RGX_CPU" Secure="yes" />
+    <Binary Id="CpuTier" SourceFile="$(var.Stage)\cputier.dll" />
+    <CustomAction Id="RgxCpuTier" BinaryRef="CpuTier" DllEntry="CpuTier"
+                  Execute="immediate" Impersonate="yes" Return="check" />
+    <CustomAction Id="RgxBuildFolder" Property="RgxPutTheBuild" Value="[INSTALLFOLDER]|[RGX_CPU]" />
+    <CustomAction Id="RgxPutTheBuild" BinaryRef="CpuTier" DllEntry="PutTheBuild"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <?endif?>
+
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <!-- Branded dialog banners and prompt icons from repository root `resources/`. -->
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.Resources)\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.Resources)\dialog.bmp" />
+    <WixVariable Id="WixUIExclamationIco" Value="$(var.Resources)\exclam.ico" />
+    <WixVariable Id="WixUIInfoIco" Value="$(var.Resources)\info.ico" />
+    <WixVariable Id="WixUINewIco" Value="$(var.Resources)\new.ico" />
+    <WixVariable Id="WixUIUpIco" Value="$(var.Resources)\up.ico" />
+    <ui:WixUI Id="WixUI_InstallDir" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="rgx" />
+    </StandardDirectory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="Binaries" Guid="A1C4E7F2-5B83-4D91-9E20-3F6A8B1C4D52">
+        <File Id="rgx.exe" Name="rgx.exe" Source="$(var.Stage)\rgx.exe" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgx" Name="BinariesInstalled" Type="integer" Value="1" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      </Component>
+
+      <?if $(var.Tiers) = 1 ?>
+      <Directory Id="Avx2Folder" Name="avx2">
+        <Component Id="TunedAvx2" Guid="B2D5F803-6C94-4EA2-AF31-407B9C2D5E63">
+          <File Id="rgx_avx2.exe" Name="rgx.exe" Source="$(var.Stage)\avx2\rgx.exe" KeyPath="yes" />
+        </Component>
+      </Directory>
+      <Directory Id="Znver4Folder" Name="znver4">
+        <Component Id="TunedZnver4" Guid="C3E60914-7DA5-4FB3-B042-518CAD3E6F74">
+          <File Id="rgx_znver4.exe" Name="rgx.exe" Source="$(var.Stage)\znver4\rgx.exe" KeyPath="yes" />
+        </Component>
+      </Directory>
+      <?endif?>
+
+      <Component Id="Documents" Guid="D4F71A25-8EB6-40C4-8153-629DBE4F7085">
+        <File Id="README.md" Source="$(var.Stage)\README.md" />
+        <File Id="COPYING" Source="$(var.Stage)\COPYING" />
+        <File Id="NOTICE" Source="$(var.Stage)\NOTICE" />
+        <File Id="LICENSE_APACHE" Name="LICENSE-APACHE" Source="$(var.Stage)\LICENSE-APACHE" />
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgx" Name="DocumentsInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <Component Id="MachinePath" Guid="E5082B36-9FC7-41D5-9264-73ACEF508196">
+        <Environment Id="RgxPath" Name="PATH" Value="[INSTALLFOLDER]" Permanent="no"
+                     Part="last" Action="set" System="yes" />
+        <RegistryValue Root="HKLM" Key="Software\danalec\rgx" Name="PathInstalled" Type="integer"
+                       Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="rgx" Level="1" ConfigurableDirectory="INSTALLFOLDER">
+      <ComponentRef Id="Binaries" />
+      <ComponentRef Id="Documents" />
+      <ComponentRef Id="MachinePath" />
+    </Feature>
+
+    <?if $(var.Tiers) = 1 ?>
+    <Feature Id="BuildAvx2" Title="rgx, AVX2 build" Level="1" AllowAdvertise="no"
+             Description="x86-64-v3 build (AVX2, FMA, BMI1/2).">
+      <Level Value="0" Condition="RGX_CPU &lt;&gt; &quot;avx2&quot;" />
+      <ComponentRef Id="TunedAvx2" />
+    </Feature>
+    <Feature Id="BuildZnver4" Title="rgx, Zen 4 build" Level="1" AllowAdvertise="no"
+             Description="AMD Zen 4+ build (AVX-512).">
+      <Level Value="0" Condition="RGX_CPU &lt;&gt; &quot;znver4&quot;" />
+      <ComponentRef Id="TunedZnver4" />
+    </Feature>
+    <?endif?>
+
+    <InstallUISequence>
+      <Custom Action="RgxAskForEveryFeature" Before="CostFinalize"
+              Condition="NOT ADDLOCAL AND NOT Installed AND NOT REMOVE" />
+      <?if $(var.Tiers) = 1 ?>
+      <Custom Action="RgxCpuTier" Before="CostFinalize" />
+      <?endif?>
+    </InstallUISequence>
+
+    <InstallExecuteSequence>
+      <Custom Action="RgxAskForEveryFeature" Before="CostFinalize"
+              Condition="NOT ADDLOCAL AND NOT Installed AND NOT REMOVE" />
+      <?if $(var.Tiers) = 1 ?>
+      <Custom Action="RgxCpuTier" Before="CostFinalize" />
+      <Custom Action="RgxBuildFolder" Before="RgxPutTheBuild"
+              Condition="RGX_CPU = &quot;avx2&quot; OR RGX_CPU = &quot;znver4&quot;" />
+      <Custom Action="RgxPutTheBuild" After="InstallFiles"
+              Condition="RGX_CPU = &quot;avx2&quot; OR RGX_CPU = &quot;znver4&quot;" />
+      <?endif?>
+    </InstallExecuteSequence>
+
+    <Property Id="ARPPRODUCTICON" Value="RgxIcon" />
+    <Icon Id="RgxIcon" SourceFile="$(var.Resources)\rgx.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/danalec/rgx" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/danalec/rgx" />
+    <Property Id="ARPDISPLAYVERSION" Value="$(var.Version)" />
+  </Package>
+  <?endforeach?>
+</Wix>
