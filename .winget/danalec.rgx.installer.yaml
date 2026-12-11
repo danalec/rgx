@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: danalec.rgx
+PackageVersion: 0.2.1
+MinimumOSVersion: 10.0.17763.0
+InstallerType: wix
+Scope: machine
+InstallModes:
+  - silent
+  - interactive
+UpgradeBehavior: install
+ElevationRequirement: elevationRequired
+Commands:
+  - rgx
+ReleaseDate: 2026-12-11
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/danalec/rgx/releases/download/rgx-v0.2.1/rgx-0.2.1-x86_64.msi
+    InstallerSha256: 74AE7ECE6E210FE1EFE17D665A15F69F112184C80BBFF18267C64459BA4FCB82
+    AppsAndFeaturesEntries:
+      - UpgradeCode: '{3F8C2A14-9D5E-4B67-A812-6E4F9C0B3D25}'
+  - Architecture: arm64
+    InstallerUrl: https://github.com/danalec/rgx/releases/download/rgx-v0.2.1/rgx-0.2.1-aarch64.msi
+    InstallerSha256: 7A51EB29764F1CA1DBEAC9EBB40049999DCBEBB1630CB9D360FA6598F5104C34
+    AppsAndFeaturesEntries:
+      - UpgradeCode: '{7A4E91C3-2B8F-4D56-9E03-8C1A5F7E2B49}'
+ManifestType: installer
+ManifestVersion: 1.9.0
