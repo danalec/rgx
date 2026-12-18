@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The rgx Windows setup bundle (.exe): a compact WiX Burn bootstrapper inspired
+  by moonlight-qt that wraps the per-machine rgx MSI.
+
+  The MSI (packaging/msi/Product.wxs) remains the canonical installer package
+  (used by WinGet, enterprise/silent installs, and inside this bundle). This
+  bundle gives interactive users a single compact window with license, an
+  optional Options screen (install folder and system PATH toggle), direct
+  progress, and a clean completion screen.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Bundle Name="rgx"
+          Version="$(var.Version)"
+          Manufacturer="dan alec"
+          UpgradeCode="$(var.UpgradeCode)"
+          HelpUrl="https://github.com/danalec/rgx"
+          UpdateUrl="https://github.com/danalec/rgx/releases"
+          AboutUrl="https://github.com/danalec/rgx"
+          DisableModify="yes"
+          IconSourceFile="$(var.IconFile)">
+
+    <bal:Condition Message="rgx requires Windows 10 or later." Condition="VersionNT &gt;= v10.0" />
+    <?if $(var.Platform) = arm64 ?>
+    <bal:Condition Message="This installer is for Windows on ARM64." Condition="NativeMachine = 43620" />
+    <?else?>
+    <bal:Condition Message="This installer requires a 64-bit x86_64 version of Windows." Condition="(VersionNT64 AND NOT NativeMachine) OR (NativeMachine = 34404)" />
+    <?endif?>
+
+    <Variable Name="InstallFolder" Type="formatted" Value="[ProgramFiles64Folder]rgx" bal:Overridable="yes" />
+    <Variable Name="AddToPathCheckbox" Type="numeric" Value="1" bal:Overridable="yes" />
+
+    <!-- Preserve prior choices from the MSI's HKLM\Software\danalec\rgx key on upgrade. -->
+    <util:RegistrySearch Variable="HasInstallFolderRegKey"
+                         Root="HKLM"
+                         Key="Software\danalec\rgx"
+                         Value="InstallFolder"
+                         Bitness="always64"
+                         Result="exists" />
+    <util:RegistrySearch Variable="InstallFolder"
+                         Root="HKLM"
+                         Key="Software\danalec\rgx"
+                         Value="InstallFolder"
+                         Bitness="always64"
+                         Result="value"
+                         Condition="HasInstallFolderRegKey" />
+
+    <util:RegistrySearch Variable="HasAddToPathRegKey"
+                         Root="HKLM"
+                         Key="Software\danalec\rgx"
+                         Value="AddToPath"
+                         Bitness="always64"
+                         Result="exists" />
+    <util:RegistrySearch Variable="AddToPathCheckbox"
+                         Root="HKLM"
+                         Key="Software\danalec\rgx"
+                         Value="AddToPath"
+                         Bitness="always64"
+                         Result="value"
+                         Condition="HasAddToPathRegKey" />
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense"
+                                              LicenseUrl="https://github.com/danalec/rgx/blob/main/LICENSE-APACHE"
+                                              ThemeFile="$(var.ThemeFile)"
+                                              LogoFile="$(var.LogoPng)"
+                                              ShowVersion="yes" />
+      <Payload Name="rgx.ico" SourceFile="$(var.IconFile)" Compressed="yes" />
+      <Payload Name="btn-primary.png" SourceFile="$(var.AssetsDir)\btn-primary.png" Compressed="yes" />
+      <Payload Name="btn-primary-hover.png" SourceFile="$(var.AssetsDir)\btn-primary-hover.png" Compressed="yes" />
+      <Payload Name="btn-primary-pressed.png" SourceFile="$(var.AssetsDir)\btn-primary-pressed.png" Compressed="yes" />
+      <Payload Name="btn-secondary.png" SourceFile="$(var.AssetsDir)\btn-secondary.png" Compressed="yes" />
+      <Payload Name="btn-secondary-hover.png" SourceFile="$(var.AssetsDir)\btn-secondary-hover.png" Compressed="yes" />
+      <Payload Name="btn-secondary-pressed.png" SourceFile="$(var.AssetsDir)\btn-secondary-pressed.png" Compressed="yes" />
+      <Payload Name="divider.png" SourceFile="$(var.AssetsDir)\divider.png" Compressed="yes" />
+      <Payload Name="card-bg.png" SourceFile="$(var.AssetsDir)\card-bg.png" Compressed="yes" />
+    </BootstrapperApplication>
+
+    <Chain>
+      <MsiPackage Id="RgxMsi"
+                  SourceFile="$(var.MsiPath)"
+                  Name="$(var.MsiName)"
+                  Compressed="yes"
+                  Vital="yes"
+                  Visible="no">
+        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
+        <MsiProperty Name="ADDTOPATH" Value="[AddToPathCheckbox]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>
