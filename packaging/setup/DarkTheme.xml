@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dark theme for the rgx WiX Burn bootstrapper, inspired by moonlight-qt's
+  compact layout and styled around rgx's dark slate-charcoal & cyan palette.
+-->
+<Theme xmlns="http://wixtoolset.org/schemas/v4/thmutil">
+    <Font Id="0" Height="-12" Weight="500" Foreground="f3ede6" Background="1b1613">Segoe UI</Font>
+    <Font Id="1" Height="-24" Weight="600" Foreground="fcf6f0" Background="1b1613">Segoe UI</Font>
+    <Font Id="2" Height="-18" Weight="600" Foreground="fcf6f0" Background="1b1613">Segoe UI</Font>
+    <Font Id="3" Height="-12" Weight="500" Foreground="f3ede6" Background="1b1613">Segoe UI</Font>
+    <Font Id="4" Height="-11" Weight="400" Foreground="9e948b" Background="1b1613">Segoe UI</Font>
+    <Font Id="5" Height="-12" Weight="400" Foreground="f3ede6" Background="28211c">Segoe UI</Font>
+    <Font Id="6" Height="-12" Weight="600" Foreground="ffffff">Segoe UI</Font>
+    <Font Id="7" Height="-12" Weight="500" Foreground="f3ede6">Segoe UI</Font>
+    <Font Id="8" Height="-12" Weight="600" Foreground="fcf6f0" Background="261f1a">Segoe UI</Font>
+    <Font Id="9" Height="-11" Weight="400" Foreground="b3a79e" Background="261f1a">Segoe UI</Font>
+
+    <Image Id="BtnPrimary" ImageFile="btn-primary.png" />
+    <Image Id="BtnPrimaryHover" ImageFile="btn-primary-hover.png" />
+    <Image Id="BtnPrimaryPressed" ImageFile="btn-primary-pressed.png" />
+    <Image Id="BtnSecondary" ImageFile="btn-secondary.png" />
+    <Image Id="BtnSecondaryHover" ImageFile="btn-secondary-hover.png" />
+    <Image Id="BtnSecondaryPressed" ImageFile="btn-secondary-pressed.png" />
+    <Image Id="Divider" ImageFile="divider.png" />
+    <Image Id="CardBg" ImageFile="card-bg.png" />
+
+    <Window Width="500" Height="336" HexStyle="100a0000" FontId="0" Caption="#(loc.Caption)" IconFile="rgx.ico">
+        <ImageControl X="14" Y="12" Width="64" Height="64" ImageFile="logo.png" Visible="yes" />
+        <Label X="88" Y="15" Width="-14" Height="30" FontId="1" Visible="yes" DisablePrefix="yes">#(loc.Title)</Label>
+        <Label X="88" Y="47" Width="-14" Height="18" FontId="4" Visible="yes" DisablePrefix="yes">#(loc.InstallVersion)</Label>
+        <ImageControl X="14" Y="84" Width="-14" Height="1" ImageFile="divider.png" Visible="yes" />
+
+        <Page Name="Help">
+            <Label X="14" Y="96" Width="-14" Height="26" FontId="2" DisablePrefix="yes">#(loc.HelpHeader)</Label>
+            <Label X="14" Y="128" Width="-14" Height="-52" FontId="3" DisablePrefix="yes">#(loc.HelpText)</Label>
+            <Button Name="HelpCloseButton" X="-14" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.HelpCloseButton)</Text>
+                <CloseWindowAction />
+            </Button>
+        </Page>
+
+        <Page Name="Loading">
+            <Label X="14" Y="96" Width="-14" Height="26" FontId="2" DisablePrefix="yes" Visible="no" Name="CheckingForUpdatesLabel" />
+        </Page>
+
+        <Page Name="Install">
+            <ImageControl X="14" Y="98" Width="472" Height="102" ImageFile="card-bg.png" />
+            <Label X="28" Y="110" Width="444" Height="18" FontId="8" DisablePrefix="yes">Ripgrep-compatible search inside 158 file formats</Label>
+            <Label X="28" Y="134" Width="444" Height="34" FontId="9" DisablePrefix="yes">Installs rgx.exe, license documents, and adds rgx to the system PATH. On x64, automatically selects the best CPU build (portable, AVX2, or Zen 4).</Label>
+            <Label X="28" Y="174" Width="444" Height="18" FontId="9" DisablePrefix="yes">Click Options to customize the install folder or system PATH registration.</Label>
+
+            <Hypertext Name="EulaHyperlink" X="14" Y="212" Width="-14" Height="20" TabStop="yes" FontId="3" HideWhenDisabled="yes">#(loc.InstallLicenseLinkText)</Hypertext>
+            <Checkbox Name="EulaAcceptCheckbox" X="14" Y="242" Width="16" Height="16" TabStop="yes" FontId="3" HideWhenDisabled="yes" />
+            <Label X="36" Y="241" Width="-14" Height="18" FontId="3" DisablePrefix="yes">I agree to the license terms and conditions</Label>
+
+            <Button Name="InstallUpdateButton" X="14" Y="-16" Width="180" Height="28" TabStop="yes" FontId="7" EnableCondition="WixStdBAUpdateAvailable" HideWhenDisabled="yes">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.UpdateButton)</Text>
+            </Button>
+            <Button Name="OptionsButton" X="-206" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7" VisibleCondition="NOT WixStdBASuppressOptionsUI">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.InstallOptionsButton)</Text>
+                <ChangePageAction Page="Options" />
+            </Button>
+            <Button Name="InstallButton" X="-110" Y="-16" Width="88" Height="28" TabStop="yes" FontId="6">
+                <ButtonImage ImageId="BtnPrimary" />
+                <ButtonFocusImage ImageId="BtnPrimaryHover" />
+                <ButtonHoverImage ImageId="BtnPrimaryHover" />
+                <ButtonSelectedImage ImageId="BtnPrimaryPressed" />
+                <Text>#(loc.InstallInstallButton)</Text>
+            </Button>
+            <Button Name="InstallCancelButton" X="-14" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.InstallCancelButton)</Text>
+                <CloseWindowAction />
+            </Button>
+        </Page>
+
+        <Page Name="Options">
+            <Label X="14" Y="94" Width="-14" Height="26" FontId="2" DisablePrefix="yes">#(loc.OptionsHeader)</Label>
+            <Label X="14" Y="124" Width="-14" Height="17" FontId="3" DisablePrefix="yes">#(loc.OptionsLocationLabel)</Label>
+            <Editbox Name="InstallFolder" X="14" Y="144" Width="-110" Height="24" TabStop="yes" FontId="5" FileSystemAutoComplete="yes" />
+            <Button Name="BrowseButton" X="-14" Y="142" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.OptionsBrowseButton)</Text>
+                <BrowseDirectoryAction VariableName="InstallFolder" />
+            </Button>
+
+            <Checkbox Name="AddToPathCheckbox" X="14" Y="184" Width="16" Height="16" TabStop="yes" FontId="3" HideWhenDisabled="yes" />
+            <Label X="36" Y="183" Width="-14" Height="18" FontId="3" DisablePrefix="yes">Add rgx to the system PATH (recommended)</Label>
+
+            <Label X="14" Y="216" Width="-14" Height="36" FontId="4" DisablePrefix="yes">Installs rgx.exe and license documents for all users. On x86_64, the installer automatically selects the fastest CPU tier (Zen 4, AVX2, or portable).</Label>
+
+            <Button Name="OptionsOkButton" X="-110" Y="-16" Width="88" Height="28" TabStop="yes" FontId="6">
+                <ButtonImage ImageId="BtnPrimary" />
+                <ButtonFocusImage ImageId="BtnPrimaryHover" />
+                <ButtonHoverImage ImageId="BtnPrimaryHover" />
+                <ButtonSelectedImage ImageId="BtnPrimaryPressed" />
+                <Text>#(loc.OptionsOkButton)</Text>
+                <ChangePageAction Page="Install" />
+            </Button>
+            <Button Name="OptionsCancelButton" X="-14" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.OptionsCancelButton)</Text>
+                <ChangePageAction Page="Install" Cancel="yes" />
+            </Button>
+        </Page>
+
+        <Page Name="Progress">
+            <Label X="14" Y="96" Width="-14" Height="26" FontId="2" DisablePrefix="yes">#(loc.ProgressHeader)</Label>
+            <Label X="14" Y="132" Width="70" Height="17" FontId="3" DisablePrefix="yes">#(loc.ProgressLabel)</Label>
+            <Label Name="OverallProgressPackageText" X="88" Y="132" Width="-14" Height="17" FontId="4" DisablePrefix="yes">#(loc.OverallProgressPackageText)</Label>
+            <Progressbar Name="OverallCalculatedProgressbar" X="14" Y="158" Width="-14" Height="16" />
+            <Button Name="ProgressCancelButton" X="-14" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.ProgressCancelButton)</Text>
+            </Button>
+        </Page>
+
+        <Page Name="Modify">
+            <Label X="14" Y="96" Width="-14" Height="26" FontId="2" DisablePrefix="yes">#(loc.ModifyHeader)</Label>
+            <Label X="14" Y="130" Width="-14" Height="36" FontId="4" DisablePrefix="yes">rgx is already installed on this machine. Choose Repair to restore files and PATH configuration, or Uninstall to remove it.</Label>
+            <Button Name="ModifyUpdateButton" X="14" Y="-16" Width="180" Height="28" TabStop="yes" FontId="7" EnableCondition="WixStdBAUpdateAvailable" HideWhenDisabled="yes">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.UpdateButton)</Text>
+            </Button>
+            <Button Name="RepairButton" X="-206" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7" HideWhenDisabled="yes">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.ModifyRepairButton)</Text>
+            </Button>
+            <Button Name="UninstallButton" X="-110" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.ModifyUninstallButton)</Text>
+            </Button>
+            <Button Name="ModifyCancelButton" X="-14" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.ModifyCancelButton)</Text>
+                <CloseWindowAction />
+            </Button>
+        </Page>
+
+        <Page Name="Success">
+            <Label X="14" Y="96" Width="-14" Height="30" FontId="2" DisablePrefix="yes">
+                <Text>#(loc.SuccessHeader)</Text>
+                <Text Condition="WixBundleAction = 2">#(loc.SuccessLayoutHeader)</Text>
+                <Text Condition="WixBundleAction = 3">#(loc.SuccessUnsafeUninstallHeader)</Text>
+                <Text Condition="WixBundleAction = 4">#(loc.SuccessUninstallHeader)</Text>
+                <Text Condition="WixBundleAction = 5">#(loc.SuccessCacheHeader)</Text>
+                <Text Condition="WixBundleAction = 6">#(loc.SuccessInstallHeader)</Text>
+                <Text Condition="WixBundleAction = 7">#(loc.SuccessModifyHeader)</Text>
+                <Text Condition="WixBundleAction = 8">#(loc.SuccessRepairHeader)</Text>
+            </Label>
+            <Label X="14" Y="132" Width="-14" Height="36" FontId="4" DisablePrefix="yes" VisibleCondition="WixBundleAction = 6 OR WixBundleAction = 7 OR WixBundleAction = 8">rgx is ready. Open a new terminal window and run "rgx --help" to get started.</Label>
+            <Button Name="LaunchButton" X="-110" Y="-16" Width="88" Height="28" TabStop="yes" FontId="6" HideWhenDisabled="yes">
+                <ButtonImage ImageId="BtnPrimary" />
+                <ButtonFocusImage ImageId="BtnPrimaryHover" />
+                <ButtonHoverImage ImageId="BtnPrimaryHover" />
+                <ButtonSelectedImage ImageId="BtnPrimaryPressed" />
+                <Text>#(loc.SuccessLaunchButton)</Text>
+            </Button>
+            <Label X="14" Y="-62" Width="-14" Height="34" FontId="4" DisablePrefix="yes" VisibleCondition="WixStdBARestartRequired">
+                <Text>#(loc.SuccessRestartText)</Text>
+                <Text Condition="WixBundleAction = 3">#(loc.SuccessUninstallRestartText)</Text>
+            </Label>
+            <Button Name="SuccessRestartButton" X="-110" Y="-16" Width="88" Height="28" TabStop="yes" FontId="6" HideWhenDisabled="yes">
+                <ButtonImage ImageId="BtnPrimary" />
+                <ButtonFocusImage ImageId="BtnPrimaryHover" />
+                <ButtonHoverImage ImageId="BtnPrimaryHover" />
+                <ButtonSelectedImage ImageId="BtnPrimaryPressed" />
+                <Text>#(loc.SuccessRestartButton)</Text>
+            </Button>
+            <Button Name="SuccessCloseButton" X="-14" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.SuccessCloseButton)</Text>
+                <CloseWindowAction />
+            </Button>
+        </Page>
+
+        <Page Name="Failure">
+            <Label X="14" Y="96" Width="-14" Height="30" FontId="2" DisablePrefix="yes">
+                <Text>#(loc.FailureHeader)</Text>
+                <Text Condition="WixBundleAction = 2">#(loc.FailureLayoutHeader)</Text>
+                <Text Condition="WixBundleAction = 3">#(loc.FailureUnsafeUninstallHeader)</Text>
+                <Text Condition="WixBundleAction = 4">#(loc.FailureUninstallHeader)</Text>
+                <Text Condition="WixBundleAction = 5">#(loc.FailureCacheHeader)</Text>
+                <Text Condition="WixBundleAction = 6">#(loc.FailureInstallHeader)</Text>
+                <Text Condition="WixBundleAction = 7">#(loc.FailureModifyHeader)</Text>
+                <Text Condition="WixBundleAction = 8">#(loc.FailureRepairHeader)</Text>
+            </Label>
+            <Hypertext Name="FailureLogFileLink" X="14" Y="134" Width="-14" Height="42" FontId="3" TabStop="yes" HideWhenDisabled="yes">#(loc.FailureHyperlinkLogText)</Hypertext>
+            <Hypertext Name="FailureMessageText" X="24" Y="180" Width="-14" Height="56" FontId="4" TabStop="yes" HideWhenDisabled="yes" />
+            <Label X="14" Y="-62" Width="-14" Height="34" FontId="4" DisablePrefix="yes" VisibleCondition="WixStdBARestartRequired">#(loc.FailureRestartText)</Label>
+            <Button Name="FailureRestartButton" X="-110" Y="-16" Width="88" Height="28" TabStop="yes" FontId="6" HideWhenDisabled="yes">
+                <ButtonImage ImageId="BtnPrimary" />
+                <ButtonFocusImage ImageId="BtnPrimaryHover" />
+                <ButtonHoverImage ImageId="BtnPrimaryHover" />
+                <ButtonSelectedImage ImageId="BtnPrimaryPressed" />
+                <Text>#(loc.FailureRestartButton)</Text>
+            </Button>
+            <Button Name="FailureCloseButton" X="-14" Y="-16" Width="88" Height="28" TabStop="yes" FontId="7">
+                <ButtonImage ImageId="BtnSecondary" />
+                <ButtonFocusImage ImageId="BtnSecondaryHover" />
+                <ButtonHoverImage ImageId="BtnSecondaryHover" />
+                <ButtonSelectedImage ImageId="BtnSecondaryPressed" />
+                <Text>#(loc.FailureCloseButton)</Text>
+                <CloseWindowAction />
+            </Button>
+        </Page>
+    </Window>
+</Theme>
