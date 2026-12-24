@@ -1,0 +1,31 @@
+[package]
+name = "rgx-adapters-pdf"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx in-process PDF text adapter (full: classic xref + xref streams + ObjStm + CID fonts via ToUnicode CMaps + full filter zoo)"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["pdf", "text-extraction", "document"]
+categories = ["parser-implementations", "text-processing"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[features]
+default = ["std", "pdf"]
+std = ["rgx-core/std"]
+pdf = ["rgx-core/deflate"]
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,39 @@
+[package]
+name = "rgx-adapters-mail"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters for e-mail archives (mbox, eml) with MIME attachment recursion"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["email", "mbox", "eml", "pst"]
+categories = ["parser-implementations", "encoding"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[features]
+default = ["std", "mbox", "eml", "msg", "emlx", "pst", "wab", "mmdf", "thunderbird", "apple-mailbox"]
+std = ["rgx-core/std"]
+mbox = []
+eml = []
+msg = []
+emlx = ["eml"]
+pst = ["std"]
+wab = []
+mmdf = []
+thunderbird = []
+apple-mailbox = []
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw", "charset"] }
+
+[lints]
+workspace = true

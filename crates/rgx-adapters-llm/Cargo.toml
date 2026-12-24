@@ -1,0 +1,42 @@
+[package]
+name = "rgx-adapters-llm"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters for machine-learning model files (GGUF, safetensors, ONNX, TFLite, CoreML, SentencePiece, NumPy, protobuf, tiktoken)"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["gguf", "safetensors", "onnx", "npy", "protobuf"]
+categories = ["parser-implementations", "science"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[features]
+default = ["gguf", "safetensors", "onnx", "tflite", "coreml", "sentencepiece", "npy", "protobuf", "tiktoken", "keras", "torch", "pickle"]
+gguf = []
+safetensors = []
+onnx = []
+tflite = []
+coreml = []
+sentencepiece = []
+npy = []
+protobuf = []
+tiktoken = []
+keras = ["dep:rgx-adapters-archive", "rgx-core/zip"]
+torch = ["dep:rgx-adapters-archive", "rgx-core/zip"]
+pickle = []
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["std", "sha256-hw"] }
+rgx-adapters-archive = { path = "../rgx-adapters-archive", version = "0.9.0", default-features = false, optional = true }
+
+[lints]
+workspace = true

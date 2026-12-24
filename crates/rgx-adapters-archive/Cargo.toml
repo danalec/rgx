@@ -1,0 +1,88 @@
+[package]
+name = "rgx-adapters-archive"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters: zip, tar, cpio, 7z, single-file decompressors"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["archive", "zip", "tar", "7z", "rar"]
+categories = ["encoding", "filesystem"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[features]
+default = [
+    "zip",
+    "sevenz",
+    "tar",
+    "cpio",
+    "ar",
+    "git-pack",
+    "git-bundle",
+    "svn-dump",
+    "decompress",
+    "rar",
+    "pgdump",
+    "borg",
+    "iso9660",
+    "raw-image",
+    "applefs",
+    "vhd",
+    "vhdx",
+    "qcow2",
+    "vmdk",
+    "vdi",
+    "wim",
+    "erofs",
+    "squashfs",
+]
+zip = ["rgx-core/zip"]
+sevenz = ["rgx-core/bzip2", "rgx-core/deflate", "rgx-core/lzma"]
+tar = []
+cpio = []
+ar = []
+git-pack = ["rgx-core/zlib"]
+git-bundle = ["git-pack", "rgx-core/zlib"]
+svn-dump = ["git-pack", "rgx-core/zlib"]
+decompress = ["rgx-core/gzip", "rgx-core/zlib", "rgx-core/bzip2", "rgx-core/xz", "rgx-core/lzma", "rgx-core/zstd", "rgx-core/lz4"]
+rar = ["dep:rar-codec"]
+pgdump = ["rgx-core/zlib", "rgx-core/zstd", "rgx-core/lz4"]
+borg = ["rgx-core/lzma", "rgx-core/zlib", "rgx-core/zstd", "rgx-core/lz4"]
+iso9660 = []
+raw-image = ["iso9660", "applefs"]
+applefs = []
+vhd = []
+vhdx = []
+qcow2 = []
+vmdk = []
+vdi = []
+wim = []
+erofs = []
+squashfs = ["rgx-core/lzma", "rgx-core/deflate", "rgx-core/xz", "rgx-core/zstd", "rgx-core/lz4"]
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw", "lz4"] }
+rar-codec = { path = "../rar-codec", version = "0.9.0", optional = true }
+
+[dev-dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["std", "encoders"] }
+
+[[example]]
+name = "crc32_bench_7z"
+required-features = ["sevenz"]
+
+[[example]]
+name = "decomp_bench"
+required-features = ["decompress", "sevenz"]
+
+[lints]
+workspace = true

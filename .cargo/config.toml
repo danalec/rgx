@@ -1,0 +1,4 @@
+# Link Windows MSVC builds with LLVM's lld-link (`winget install LLVM.LLVM`).
+# No `-C target-cpu` is set here so default and CI builds remain portable.
+[target.x86_64-pc-windows-msvc]
+linker = "lld-link"
