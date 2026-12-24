@@ -1,0 +1,42 @@
+[package]
+name = "rgx-adapters-office"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters for Office/OpenDocument/e-book containers, parsed in-process (zip + XML strip, no external tools)"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["docx", "xlsx", "pptx", "rtf", "visio"]
+categories = ["parser-implementations", "encoding"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[features]
+default = ["std", "office", "rtf", "doc", "ppt", "xls", "tex", "visio", "markup", "abiword", "hwp", "wordperfect"]
+std = ["rgx-core/std"]
+office = ["dep:rgx-adapters-archive", "rgx-core/zip"]
+rtf = []
+doc = []
+ppt = []
+xls = []
+tex = []
+visio = []
+markup = []
+abiword = ["rgx-core/gzip"]
+hwp = ["rgx-core/zlib"]
+wordperfect = []
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw", "charset"] }
+rgx-adapters-archive = { path = "../rgx-adapters-archive", version = "0.9.0", default-features = false, optional = true }
+
+[lints]
+workspace = true

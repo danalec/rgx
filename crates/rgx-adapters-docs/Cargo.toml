@@ -1,0 +1,33 @@
+[package]
+name = "rgx-adapters-docs"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters that shell out to external tools (soffice, tesseract) when present on PATH"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["markdown", "latex", "docbook", "markup"]
+categories = ["parser-implementations", "text-processing"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[features]
+default = ["soffice", "ocr"]
+soffice = ["dep:rgx-adapters-office", "rgx-adapters-office/office"]
+ocr = ["dep:rgx-adapters-pdf", "rgx-adapters-pdf/pdf"]
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["std", "sha256-hw"] }
+rgx-adapters-office = { path = "../rgx-adapters-office", version = "0.9.0", default-features = false, optional = true }
+rgx-adapters-pdf = { path = "../rgx-adapters-pdf", version = "0.9.0", default-features = false, optional = true }
+
+[lints]
+workspace = true

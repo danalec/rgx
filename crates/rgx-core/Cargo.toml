@@ -1,0 +1,60 @@
+[package]
+name = "rgx-core"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx's engine: the adapter contract, the byte-search kernels, the JSON arena and the pack store -- no_std + alloc, with an opt-in std feature"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["search", "regex", "engine", "ripgrep"]
+categories = ["text-processing", "command-line-utilities"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[features]
+default = ["std", "sha256-hw", "charset", "gzip", "zlib", "deflate", "bzip2", "lzma", "xz", "zstd", "snappy", "lz4", "blosc", "zip"]
+std = ["tanukijson/std", "tanukijson/tesla", "tanukijson/venturi", "tanukijson/graph-simd", "bpath-simd/std"]
+charset = []
+gzip = ["deflate"]
+zlib = ["deflate"]
+deflate = ["huffman", "lz77"]
+bzip2 = ["huffman", "bwt"]
+lzma = []
+xz = ["lzma"]
+zstd = []
+snappy = []
+lz4 = []
+blosc = ["lz4", "snappy", "zlib", "zstd"]
+zip = ["deflate", "bzip2", "lzma", "xz", "zstd"]
+huffman = []
+lz77 = []
+bwt = []
+tv = []
+tv-runtime = ["tv", "std"]
+sha256-hw = []
+# Test-only clean-room encoders; omitted from release search binaries by default.
+encoders = []
+
+[dependencies]
+tanukijson = { version = "0.9.0", default-features = false, features = ["dom", "query"] }
+bpath-simd = { version = "0.3.0", default-features = false }
+
+[dev-dependencies]
+# `default-features = false` avoids pulling `regex/std` -> `memchr/std` into `no_std` test builds.
+regex = { version = "1.13.2", default-features = false, features = ["perf", "unicode"] }
+
+[[bin]]
+name = "rgx-tv"
+path = "src/bin/rgx-tv.rs"
+required-features = ["tv-runtime"]
+
+[lints]
+workspace = true

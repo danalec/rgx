@@ -1,0 +1,41 @@
+[package]
+name = "rgx-adapters-threed"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapters: 3D model formats (glb, stl, ply, fbx, pcd, las, vtk, obj)"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["las", "laz", "gltf", "ply", "stl"]
+categories = ["parser-implementations", "encoding"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["std", "sha256-hw"] }
+
+[features]
+default = ["glb", "stl", "ply", "fbx", "pcd", "las", "vtk", "blend", "threeds", "nifti", "mrc", "usd"]
+glb = []
+stl = []
+ply = []
+fbx = []
+pcd = []
+las = []
+vtk = []
+blend = []
+threeds = []
+nifti = []
+mrc = []
+usd = ["rgx-core/zip", "rgx-core/lz4"]
+
+[lints]
+workspace = true

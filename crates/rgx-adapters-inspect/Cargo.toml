@@ -1,0 +1,133 @@
+[package]
+name = "rgx-adapters-inspect"
+version = "0.9.0"
+edition = "2024"
+authors = ["Dan Alec Yamaguchi <danalec@gmail.com>"]
+description = "rgx adapter: forensic binary inspection — magic identification, embedded-structure carving, strings, entropy"
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["forensics", "carving", "strings", "metadata"]
+categories = ["parser-implementations", "filesystem"]
+repository = "https://github.com/danalec/rgx"
+include = [
+    "/src/**",
+    "!/src/**/EGM.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-AGPL-3.0",
+    "/LICENSE-COMMERCIAL.md",
+    "/NOTICE",
+]
+
+[dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["sha256-hw"] }
+
+[dev-dependencies]
+rgx-core = { path = "../rgx-core", version = "0.9.0", default-features = false, features = ["encoders"] }
+
+[features]
+default = [
+    "pe",
+    "inspect",
+    "macho",
+    "elf",
+    "dex",
+    "wasm",
+    "wasm-meta",
+    "lnk",
+    "x509",
+    "compound",
+    "bplist",
+    "tiff",
+    "djvu",
+    "isobmff",
+    "dwg",
+    "parasolid",
+    "acis-sab",
+    "rvt",
+    "dgn",
+    "dxf",
+    "step",
+    "iges",
+    "acis-sat",
+    "stl",
+    "cgm",
+    "cals",
+    "c4",
+    "plt",
+    "grib",
+    "bufr",
+    "segy",
+    "root",
+    "n5",
+    "firebird",
+    "bam",
+    "bcf",
+    "cram",
+    "sam",
+    "fasta",
+    "fastq",
+    "vcf",
+    "gff",
+    "pdb",
+    "mmcif",
+    "class",
+    "pyc",
+    "pcap",
+    "evtx",
+    "journal",
+    "dot",
+]
+pe = []
+inspect = ["rgx-core/deflate", "rgx-core/gzip"]
+macho = []
+elf = []
+dex = []
+wasm = []
+wasm-meta = []
+lnk = []
+x509 = []
+compound = []
+bplist = []
+tiff = []
+djvu = ["rgx-core/zlib"]
+isobmff = []
+dwg = []
+parasolid = []
+acis-sab = []
+rvt = []
+dgn = []
+dxf = []
+step = []
+iges = []
+acis-sat = []
+stl = []
+cgm = []
+cals = []
+c4 = []
+plt = []
+grib = []
+bufr = []
+segy = []
+root = []
+n5 = []
+firebird = []
+bam = ["rgx-core/gzip"]
+bcf = ["rgx-core/gzip"]
+cram = ["rgx-core/gzip", "rgx-core/bzip2", "rgx-core/xz"]
+sam = ["rgx-core/gzip"]
+fasta = ["rgx-core/gzip"]
+fastq = ["rgx-core/gzip"]
+vcf = []
+gff = []
+pdb = []
+mmcif = []
+class = []
+pyc = []
+pcap = []
+evtx = []
+journal = ["rgx-core/lz4", "rgx-core/xz", "rgx-core/zstd"]
+dot = []
+
+[lints]
+workspace = true
