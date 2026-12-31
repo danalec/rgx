@@ -1,0 +1,364 @@
+---
+name: CI
+
+# Gate every push and collaborator PR across Linux, Windows, and macOS.
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    # Only run on pushes and PRs from repository owners/members/collaborators.
+    if: github.event_name != 'pull_request' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Ensure lld-link is on PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files\LLVM\bin") {
+            Add-Content $env:GITHUB_PATH "C:\Program Files\LLVM\bin"
+          }
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.os }}
+
+      - name: fmt
+        run: cargo fmt --all -- --check
+
+      - name: clippy
+        run: cargo clippy --release --workspace --all-targets -- -D warnings
+
+      - name: EGM contracts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File scripts/check-egm-contracts.ps1
+          pwsh -NoProfile -File scripts/check-egm-contracts.ps1 -SelfTest
+
+      - name: EGM contracts (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          bash scripts/check-egm-contracts.sh
+          bash scripts/check-egm-contracts.sh --self-test
+
+      # Populate gitignored legacy-format fixtures required by tests/legacy_formats.rs.
+      - name: fetch legacy-format corpus
+        shell: bash
+        run: |
+          chmod +x scripts/fetch-legacy-corpus.sh
+          scripts/fetch-legacy-corpus.sh || echo "::warning::legacy corpus fetch failed; the test step will fail on the missing fixtures"
+          n=$(find tests/fixtures/legacy-formats -type f 2>/dev/null | wc -l | tr -d ' ')
+          echo "legacy corpus files present: $n"
+
+      # Install ripgrep 15 for differential CLI parity tests in tests/cli.rs.
+      - name: Install ripgrep 15 (the parity suite compares against it)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          RG_VERSION: 15.0.0
+        run: |
+          case "${{ runner.os }}" in
+            Linux) target=x86_64-unknown-linux-musl ;;
+            macOS) target=aarch64-apple-darwin ;;
+          esac
+          work="$(mktemp -d)"
+          curl -fsSL -o "$work/rg.tar.gz" \
+            "https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/ripgrep-$RG_VERSION-$target.tar.gz"
+          tar -xzf "$work/rg.tar.gz" -C "$work"
+          mkdir -p "$HOME/bin"
+          cp "$work/ripgrep-$RG_VERSION-$target/rg" "$HOME/bin/rg"
+          chmod +x "$HOME/bin/rg"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          "$HOME/bin/rg" --version
+
+      - name: Install ripgrep 15 (the parity suite compares against it)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RG_VERSION: 15.0.0
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP "rg-$env:RG_VERSION"
+          $url = "https://github.com/BurntSushi/ripgrep/releases/download/$env:RG_VERSION/ripgrep-$env:RG_VERSION-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$work.zip"
+          Expand-Archive -Path "$work.zip" -DestinationPath $work -Force
+          $src = Join-Path $work "ripgrep-$env:RG_VERSION-x86_64-pc-windows-msvc"
+          $dest = Join-Path $env:RUNNER_TEMP "rg-bin"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item (Join-Path $src "rg.exe") (Join-Path $dest "rg.exe")
+          Add-Content $env:GITHUB_PATH $dest
+          & (Join-Path $dest "rg.exe") --version
+
+      # `--workspace` runs the 2,578 tests in the workspace across all member crates.
+      - name: test
+        run: cargo test --release --locked --workspace
+
+      - name: test (overflow checks)
+        if: runner.os == 'Linux'
+        env:
+          RUSTFLAGS: -C overflow-checks=on
+        run: cargo test --release --locked --workspace --lib
+
+      - name: test (MSI cputier custom action)
+        run: cargo test --release --locked --manifest-path packaging/msi/cputier/Cargo.toml --target-dir target
+
+      - name: build and smoke-test Windows MSI and setup EXE
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          $ciDist = Join-Path $env:RUNNER_TEMP 'rgx-msi-ci'
+          if (Test-Path -LiteralPath $ciDist) { Remove-Item -LiteralPath $ciDist -Recurse -Force }
+          $stageZip = Join-Path $ciDist "rgx-v$ver-x86_64-windows"
+          New-Item -ItemType Directory -Force -Path $stageZip | Out-Null
+          Copy-Item target\release\rgx.exe $stageZip\ -Force
+          Copy-Item README.md, COPYING, NOTICE, LICENSE-AGPL-3.0, LICENSE-COMMERCIAL.md $stageZip\ -Force
+
+          $baseZip = Join-Path $ciDist 'base.zip'
+          $avx2Zip = Join-Path $ciDist 'avx2.zip'
+          $znver4Zip = Join-Path $ciDist 'znver4.zip'
+          Compress-Archive -Path $stageZip -DestinationPath $baseZip -Force
+          Copy-Item -LiteralPath $baseZip -Destination $avx2Zip -Force
+          Copy-Item -LiteralPath $baseZip -Destination $znver4Zip -Force
+
+          python -I scripts/check-assets-licence.py "$ciDist"
+          if ($LASTEXITCODE -ne 0) { throw 'Asset licence check failed' }
+
+          pwsh -NoProfile -File packaging/msi/build-msi.ps1 `
+            -Version $ver -Platform x64 `
+            -Archive $baseZip -Avx2Archive $avx2Zip -Znver4Archive $znver4Zip -Force
+
+          python -I scripts/check-pe-imports.py ".dist/stage-msi-$ver-x86_64/cputier.dll"
+          if ($LASTEXITCODE -ne 0) { throw 'PE static-CRT check failed' }
+
+          $msiPath = (Resolve-Path ".dist/rgx-$ver-x86_64.msi").Path
+          pwsh -NoProfile -File packaging/setup/build-setup.ps1 `
+            -Version $ver -Platform x64 -Msi $msiPath -SkipToolInstall -Force
+          $exePath = (Resolve-Path ".dist/rgx-$ver-x86_64-setup.exe").Path
+
+          $dir = Join-Path $env:ProgramFiles 'rgx'
+          $exeInstLog = Join-Path $env:RUNNER_TEMP 'ci-setup-exe-install.log'
+          $exeInst = Start-Process $exePath -ArgumentList '/install', '/quiet', '/norestart', 'AddToPathCheckbox=0', '/log', "`"$exeInstLog`"" -Wait -PassThru
+          if ($exeInst.ExitCode -ne 0) { Get-Content $exeInstLog -Tail 60 -ErrorAction SilentlyContinue; throw "setup EXE install failed ($($exeInst.ExitCode))" }
+
+          pwsh -NoProfile -File packaging/msi/check-the-build.ps1 -Dir $dir -Platform x64
+          $reg = Get-ItemProperty -Path 'HKLM:\Software\danalec\rgx' -ErrorAction Stop
+          if ($reg.AddToPath -ne '0') { throw "expected AddToPath='0', got '$($reg.AddToPath)'" }
+          if ($null -ne $reg.PathInstalled) { throw 'AddToPathCheckbox=0 wrote PathInstalled anyway' }
+
+          $exeUnLog = Join-Path $env:RUNNER_TEMP 'ci-setup-exe-uninstall.log'
+          $exeRem = Start-Process $exePath -ArgumentList '/uninstall', '/quiet', '/norestart', '/log', "`"$exeUnLog`"" -Wait -PassThru
+          if ($exeRem.ExitCode -ne 0) { Get-Content $exeUnLog -Tail 60 -ErrorAction SilentlyContinue; throw "setup EXE uninstall failed ($($exeRem.ExitCode))" }
+          if (Test-Path -LiteralPath $dir) { throw "setup EXE uninstall left $dir behind" }
+
+          $instLog = Join-Path $env:RUNNER_TEMP 'ci-msi-install.log'
+          $inst = Start-Process msiexec.exe -ArgumentList '/i', "`"$msiPath`"", '/qn', '/norestart', '/L*v', "`"$instLog`"" -Wait -PassThru
+          if ($inst.ExitCode -ne 0) { Get-Content $instLog -Tail 50; throw "MSI install failed ($($inst.ExitCode))" }
+
+          pwsh -NoProfile -File packaging/msi/check-the-build.ps1 -Dir $dir -Platform x64
+
+          $unLog = Join-Path $env:RUNNER_TEMP 'ci-msi-uninstall.log'
+          $rem = Start-Process msiexec.exe -ArgumentList '/x', "`"$msiPath`"", '/qn', '/norestart', '/L*v', "`"$unLog`"" -Wait -PassThru
+          if ($rem.ExitCode -ne 0) { Get-Content $unLog -Tail 50; throw "MSI uninstall failed ($($rem.ExitCode))" }
+          if (Test-Path -LiteralPath $dir) { throw "MSI uninstall left $dir behind" }
+
+  # Verify `install.sh` and `install.ps1` CLI/plan parity, vendoring rules, and publish-plan self-test.
+  twins:
+    name: the installer twins agree
+    if: github.event_name != 'pull_request' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: the twins
+        run: bash scripts/check-twins.sh
+
+      - name: vendoring rules
+        run: bash scripts/check-vendoring.sh
+
+      - name: crates.io publish plan self-test
+        run: python3 -I scripts/publish-plan.py --self-test
+
+  # Engine-only and bare-metal `no_std` builds/tests (`x86_64-unknown-none`).
+  no-default-features:
+    name: no-default-features (${{ matrix.os }})
+    if: github.event_name != 'pull_request' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Ensure lld-link is on PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files\LLVM\bin") {
+            Add-Content $env:GITHUB_PATH "C:\Program Files\LLVM\bin"
+          }
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: x86_64-unknown-none
+
+      - name: Cache cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.os }}
+
+      - name: clippy (engine-only)
+        run: cargo clippy --release --no-default-features -- -D warnings
+
+      - name: build (engine-only)
+        run: cargo build --release --no-default-features
+
+      - name: test (engine-only, no_std)
+        run: cargo test --release --locked -p rgx-core --no-default-features --lib
+
+      - name: build (no_std target)
+        run: cargo build --release --locked -p rgx-core --no-default-features --target x86_64-unknown-none
+
+      - name: build (engine-only, sha256-hw)
+        run: cargo build --release --locked -p rgx-core --no-default-features --features sha256-hw
+
+      - name: build (no_std target, sha256-hw)
+        run: cargo build --release --locked -p rgx-core --no-default-features --features sha256-hw --target x86_64-unknown-none
+
+      - name: build (no_std target, codecs)
+        run: cargo build --release --locked -p rgx-core --no-default-features --features gzip,zlib,deflate,bzip2,lzma,xz,zstd,snappy,lz4,blosc,zip --target x86_64-unknown-none
+
+      - name: test (engine-only, no_std, sha256-hw)
+        run: cargo test --release --locked -p rgx-core --no-default-features --features sha256-hw --lib
+
+  # Single-format feature selection gate: verifies narrow builds carry only requested formats.
+  narrow:
+    name: narrow build (${{ matrix.os }})
+    if: github.event_name != 'pull_request' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Ensure lld-link is on PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files\LLVM\bin") {
+            Add-Content $env:GITHUB_PATH "C:\Program Files\LLVM\bin"
+          }
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.os }}
+
+      - name: clippy (narrow)
+        run: cargo clippy --release --locked --no-default-features --features format-zip,format-pdf,format-grib -- -D warnings
+
+      - name: build (narrow)
+        run: cargo build --release --locked --no-default-features --features format-zip,format-pdf,format-grib
+
+      - name: the binary reports the formats it carries
+        shell: bash
+        run: |
+          out=$(cargo run --release --quiet --no-default-features --features format-zip,format-pdf,format-grib -- --version)
+          echo "$out"
+          echo "$out" | grep -q '^formats: grib, pdf, zip$' || {
+            echo "::error::the narrow build does not report exactly the three formats it was built with"
+            exit 1
+          }
+
+  # Windows-only optional `mimalloc` allocator variant.
+  mimalloc:
+    name: mimalloc (windows-2022)
+    if: github.event_name != 'pull_request' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Ensure lld-link is on PATH (Windows)
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files\LLVM\bin") {
+            Add-Content $env:GITHUB_PATH "C:\Program Files\LLVM\bin"
+          }
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          key: mimalloc-windows-2022
+
+      - name: fetch legacy-format corpus
+        shell: bash
+        run: |
+          chmod +x scripts/fetch-legacy-corpus.sh
+          scripts/fetch-legacy-corpus.sh || echo "::warning::legacy corpus fetch failed; the test step will fail on the missing fixtures"
+
+      - name: Install ripgrep 15 (the parity suite compares against it)
+        shell: pwsh
+        env:
+          RG_VERSION: 15.0.0
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP "rg-$env:RG_VERSION"
+          $url = "https://github.com/BurntSushi/ripgrep/releases/download/$env:RG_VERSION/ripgrep-$env:RG_VERSION-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$work.zip"
+          Expand-Archive -Path "$work.zip" -DestinationPath $work -Force
+          $src = Join-Path $work "ripgrep-$env:RG_VERSION-x86_64-pc-windows-msvc"
+          $dest = Join-Path $env:RUNNER_TEMP "rg-bin"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item (Join-Path $src "rg.exe") (Join-Path $dest "rg.exe")
+          Add-Content $env:GITHUB_PATH $dest
+          & (Join-Path $dest "rg.exe") --version
+
+      - name: test (mimalloc)
+        run: cargo test --release --locked --workspace --features mimalloc
